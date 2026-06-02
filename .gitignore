@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+
+# Virtual env
+venv/
+.venv/
+env/
+
+# Datasets and large artifacts (regenerate with the pipeline)
+dataset_7fonts/
+dataset_realdocs/
+text_corpus/
+fonts/
+checkpoints/
+runs/
+
+# Model weights (44 MB; download separately or retrain)
+*.pth
+*.pt
+*.onnx
+*.pkl
+
+# Generated images / logs
+*.png
+!docs/**/*.png
+*.webp
+*.log
+# keep the training log as a project artifact
+!train_log.txt
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.gradle/
+.gradio/
+
+# HuggingFace cache
+.cache/
+huggingface/
