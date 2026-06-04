@@ -1,34 +1,0 @@
-Device: mps  Backbone: resnet18
-Classes (26): ['Arial', 'Carlito', 'Cormorant_Garamond', 'Courier_New', 'Crimson_Text', 'DejaVu_Sans_Mono', 'EB_Garamond', 'Georgia', 'Impact', 'Lato', 'Liberation_Mono', 'Liberation_Sans', 'Liberation_Serif', 'Lora', 'Merriweather', 'Open_Sans', 'PT_Sans', 'PT_Serif', 'Palatino', 'Playfair_Display', 'Roboto', 'Source_Code_Pro', 'Source_Sans_3', 'Times_New_Roman', 'Trebuchet_MS', 'Verdana']
-Downloading: "https://download.pytorch.org/models/resnet18-f37072fd.pth" to /Users/a/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
-  0%|          | 0.00/44.7M [00:00<?, ?B/s]  1%|▏         | 640k/44.7M [00:00<00:07, 6.02MB/s]  3%|▎         | 1.25M/44.7M [00:00<00:07, 6.06MB/s]  4%|▍         | 2.00M/44.7M [00:00<00:06, 6.39MB/s]  6%|▌         | 2.75M/44.7M [00:00<00:06, 6.80MB/s]  8%|▊         | 3.50M/44.7M [00:00<00:06, 6.82MB/s] 10%|▉         | 4.25M/44.7M [00:00<00:06, 6.69MB/s] 11%|█         | 5.00M/44.7M [00:00<00:06, 6.25MB/s] 13%|█▎        | 5.75M/44.7M [00:00<00:06, 6.44MB/s] 14%|█▍        | 6.38M/44.7M [00:01<00:07, 5.22MB/s] 16%|█▌        | 7.00M/44.7M [00:01<00:07, 5.09MB/s] 17%|█▋        | 7.75M/44.7M [00:01<00:06, 5.56MB/s] 19%|█▉        | 8.38M/44.7M [00:01<00:07, 5.33MB/s] 20%|██        | 9.00M/44.7M [00:01<00:06, 5.51MB/s] 22%|██▏       | 9.62M/44.7M [00:01<00:06, 5.57MB/s] 23%|██▎       | 10.2M/44.7M [00:01<00:06, 5.52MB/s] 25%|██▍       | 11.0M/44.7M [00:01<00:05, 6.04MB/s] 26%|██▌       | 11.6M/44.7M [00:02<00:05, 6.08MB/s] 27%|██▋       | 12.2M/44.7M [00:02<00:05, 5.91MB/s] 29%|██▉       | 13.0M/44.7M [00:02<00:05, 6.22MB/s] 31%|███       | 13.8M/44.7M [00:02<00:04, 6.66MB/s] 32%|███▏      | 14.5M/44.7M [00:02<00:04, 6.57MB/s] 34%|███▍      | 15.2M/44.7M [00:02<00:04, 6.26MB/s] 36%|███▌      | 15.9M/44.7M [00:02<00:05, 5.96MB/s] 37%|███▋      | 16.5M/44.7M [00:02<00:05, 5.91MB/s] 38%|███▊      | 17.1M/44.7M [00:03<00:05, 5.32MB/s] 40%|███▉      | 17.8M/44.7M [00:03<00:05, 5.34MB/s] 41%|████      | 18.4M/44.7M [00:03<00:05, 4.84MB/s] 42%|████▏     | 18.9M/44.7M [00:03<00:06, 4.09MB/s] 44%|████▎     | 19.5M/44.7M [00:03<00:06, 4.32MB/s] 45%|████▌     | 20.1M/44.7M [00:03<00:05, 4.60MB/s] 46%|████▌     | 20.6M/44.7M [00:03<00:05, 4.69MB/s] 48%|████▊     | 21.4M/44.7M [00:03<00:04, 5.34MB/s] 49%|████▉     | 22.0M/44.7M [00:04<00:04, 5.28MB/s] 51%|█████     | 22.6M/44.7M [00:04<00:04, 5.45MB/s] 52%|█████▏    | 23.2M/44.7M [00:04<00:04, 5.56MB/s] 53%|█████▎    | 23.9M/44.7M [00:04<00:03, 5.53MB/s] 55%|█████▍    | 24.5M/44.7M [00:04<00:04, 5.16MB/s] 56%|█████▋    | 25.1M/44.7M [00:04<00:03, 5.39MB/s] 58%|█████▊    | 25.8M/44.7M [00:04<00:03, 5.69MB/s] 59%|█████▉    | 26.4M/44.7M [00:04<00:03, 5.82MB/s] 60%|██████    | 27.0M/44.7M [00:05<00:03, 6.02MB/s] 62%|██████▏   | 27.6M/44.7M [00:05<00:03, 5.74MB/s] 63%|██████▎   | 28.2M/44.7M [00:05<00:02, 5.86MB/s] 65%|██████▍   | 29.0M/44.7M [00:05<00:02, 6.15MB/s] 66%|██████▋   | 29.6M/44.7M [00:05<00:02, 5.94MB/s] 68%|██████▊   | 30.4M/44.7M [00:05<00:02, 6.36MB/s] 69%|██████▉   | 31.0M/44.7M [00:05<00:02, 6.38MB/s] 71%|███████   | 31.6M/44.7M [00:05<00:02, 6.06MB/s] 72%|███████▏  | 32.2M/44.7M [00:05<00:02, 6.05MB/s] 74%|███████▎  | 32.9M/44.7M [00:06<00:02, 5.71MB/s] 75%|███████▌  | 33.6M/44.7M [00:06<00:01, 6.11MB/s] 77%|███████▋  | 34.2M/44.7M [00:06<00:01, 5.87MB/s] 78%|███████▊  | 34.9M/44.7M [00:06<00:01, 5.67MB/s] 79%|███████▉  | 35.5M/44.7M [00:06<00:01, 5.46MB/s] 81%|████████  | 36.1M/44.7M [00:06<00:01, 5.44MB/s] 82%|████████▏ | 36.8M/44.7M [00:06<00:01, 5.47MB/s] 84%|████████▎ | 37.4M/44.7M [00:06<00:01, 5.63MB/s] 85%|████████▌ | 38.0M/44.7M [00:07<00:01, 5.88MB/s] 86%|████████▋ | 38.6M/44.7M [00:07<00:01, 5.71MB/s] 88%|████████▊ | 39.2M/44.7M [00:07<00:00, 5.83MB/s] 90%|████████▉ | 40.0M/44.7M [00:07<00:00, 6.19MB/s] 91%|█████████ | 40.6M/44.7M [00:07<00:00, 5.95MB/s] 93%|█████████▎| 41.4M/44.7M [00:07<00:00, 6.08MB/s] 94%|█████████▍| 42.0M/44.7M [00:07<00:00, 5.43MB/s] 95%|█████████▌| 42.6M/44.7M [00:07<00:00, 5.46MB/s] 97%|█████████▋| 43.4M/44.7M [00:07<00:00, 5.74MB/s] 99%|█████████▊| 44.0M/44.7M [00:08<00:00, 5.94MB/s]100%|█████████▉| 44.6M/44.7M [00:08<00:00, 5.87MB/s]100%|██████████| 44.7M/44.7M [00:08<00:00, 5.71MB/s]
-Epoch 01/12 | train loss 1.8593 acc 0.5226 | val loss 1.7278 top1 0.4577 top3 0.7921 | 324.7s
-Epoch 02/12 | train loss 1.1299 acc 0.8100 | val loss 1.5256 top1 0.5415 top3 0.8336 | 353.1s
-Epoch 03/12 | train loss 0.9492 acc 0.8880 | val loss 0.5592 top1 0.8431 top3 0.9785 | 624.4s
-Epoch 04/12 | train loss 0.8725 acc 0.9193 | val loss 0.9166 top1 0.7244 top3 0.9503 | 725.3s
-Epoch 05/12 | train loss 0.8093 acc 0.9407 | val loss 0.3629 top1 0.9126 top3 0.9941 | 486.6s
-Epoch 06/12 | train loss 0.7633 acc 0.9596 | val loss 0.5029 top1 0.8664 top3 0.9844 | 583.6s
-Device: mps  Backbone: resnet18
-Classes (26): ['Arial', 'Carlito', 'Cormorant_Garamond', 'Courier_New', 'Crimson_Text', 'DejaVu_Sans_Mono', 'EB_Garamond', 'Georgia', 'Impact', 'Lato', 'Liberation_Mono', 'Liberation_Sans', 'Liberation_Serif', 'Lora', 'Merriweather', 'Open_Sans', 'PT_Sans', 'PT_Serif', 'Palatino', 'Playfair_Display', 'Roboto', 'Source_Code_Pro', 'Source_Sans_3', 'Times_New_Roman', 'Trebuchet_MS', 'Verdana']
-Resumed from checkpoints/last.pth at epoch 6
-Device: mps  Backbone: resnet18
-Classes (26): ['Arial', 'Carlito', 'Cormorant_Garamond', 'Courier_New', 'Crimson_Text', 'DejaVu_Sans_Mono', 'EB_Garamond', 'Georgia', 'Impact', 'Lato', 'Liberation_Mono', 'Liberation_Sans', 'Liberation_Serif', 'Lora', 'Merriweather', 'Open_Sans', 'PT_Sans', 'PT_Serif', 'Palatino', 'Playfair_Display', 'Roboto', 'Source_Code_Pro', 'Source_Sans_3', 'Times_New_Roman', 'Trebuchet_MS', 'Verdana']
-Resumed from checkpoints/last.pth at epoch 6
-Epoch 07/10 | train loss 0.7383 acc 0.9680 | val loss 0.5273 top1 0.8559 top3 0.9744 | 454.9s
-Epoch 08/10 | train loss 0.8283 acc 0.9314 | val loss 0.5384 top1 0.8421 top3 0.9859 | 380.0s
-Epoch 09/10 | train loss 0.7595 acc 0.9597 | val loss 0.7498 top1 0.7959 top3 0.9713 | 368.1s
-Early stopping at epoch 9 (no val-loss improvement for 3 epochs).
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/Users/a/AI_Assignment_3/src/train.py", line 267, in <module>
-    main()
-    ~~~~^^
-  File "/Users/a/AI_Assignment_3/src/train.py", line 255, in main
-    print(_classification_report(val_labels, val_preds, target_names=classes, digits=4))
-          ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/a/AI_Assignment_3/src/train.py", line 38, in _classification_report
-    from sklearn.metrics import classification_report
-ModuleNotFoundError: No module named 'sklearn'
-
-Validation classification report:

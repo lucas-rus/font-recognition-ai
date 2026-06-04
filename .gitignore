@@ -5,93 +5,30 @@ __pycache__/
 *.so
 .Python
 *.egg-info/
-.pytest_cache/
 
 # Virtual env
 venv/
-.venv/
-env/
+.env/
 
-# Datasets (huge — regenerate with the pipeline)
-dataset_7fonts/
-dataset_realdocs/
-dataset_aug_all/
-dataset_aug_all_test/
-dataset_aug_sans/
-dataset_browser/
-dataset_fullpage/
-dataset_quick/
-dataset_quick_fullpage/
-dataset_holdout_v3/
-demo_visuals/
+# Datasets (regenerate if needed)
+dataset_*/
 
-# Text corpora (large)
-text_corpus/
-
-# Font files (8 are proprietary Windows fonts; others are large)
-fonts/
-
-# Training artifacts
-checkpoints/
-checkpoints_v2/
-checkpoints_v2_final/
-checkpoints_v2_gpu/
-checkpoints_v2_realfonts/
-checkpoints_v3_effnet/
-runs/
-
-# Model weights (16-95 MB; regenerate with the pipeline or download separately)
-*.pth
-*.pt
-*.onnx
-*.pkl
-# Also catch the no-extension checkpoint files (e.g. checkpoints_v2, checkpoints_v2_final)
-checkpoints_v2
-checkpoints_v2_final
-checkpoints_v2_gpu
-checkpoints_v2.history.json
-checkpoints_v2_final.history.json
-checkpoints_v2_gpu.history.json
-
-# Generated images / logs (keep selected ones via !-rules)
-*.png
-*.jpg
-*.jpeg
-*.webp
-*.log
-!docs/**/*.png
-!docs/**/*.jpg
-!train_log.txt
-!train_v3_v3_log.txt
-!compare_fonts.png
-!demo_scan_*.jpg
-!test_known_arial.png
-!test_known_opensans.png
-!test_known_*.png
-!patch_arial_middle.png
-
-# Browser data caches
-.browsers/
-.playwright/
-playwright/
+# Font files (proprietary Windows fonts; open-source ones can be committed)
+fonts/windows/*.ttf
+fonts/windows/*.TTF
 
 # OS / editor
 .DS_Store
 .idea/
 .vscode/
-.gradle/
-.gradio/
 Thumbs.db
 
-# HuggingFace / torch caches
-.cache/
-huggingface/
+# Gradio cache
+.gradio/
 
-# Local user downloads (do not commit)
-download.png
-
-# Temporary / scratch
-tmp/
-scratch/
-*.bak
-*.swp
+# Model weights (16 MB; download separately or train your own)
+checkpoints/
+*.pth
+*.pt
+*.onnx
+*.pkl
