@@ -27,7 +27,7 @@ Display: Impact
 - **Parameters:** 4.04 M total (3.37 M backbone + 0.67 M classifier head)
 - **Checkpoint size:** ~16 MB (FP32)
 - **Training data:** 312 000 synthetic document renders of public-domain text (Project Gutenberg + legal documents) at random sizes, aspect ratios, and font sizes (18–60 px)
-- **Validation accuracy:** 89.91 % top-1, 94.43 % top-3 on a held-out test set
+- **Validation accuracy:** 93.82 % top-1, 96.53 % top-3 on a held-out test set
 
 ## Installation
 
