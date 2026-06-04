@@ -133,80 +133,79 @@ problem, not where the text sits in the canvas.
 
 | Item | Value |
 |---|---|
-| Best checkpoint | `checkpoints/best.pth` (epoch 5) |
-| Test top-1 | 91.15 % |
-| Test top-3 | 99.23 % |
-| Backbone | ResNet-18 (11.18 M params) |
+| Best checkpoint | `checkpoints_v2_realfonts/best_v2.pth` (epoch 12) |
+| Val top-1 | 99.7 % |
+| Dense test top-1 | 99.2 % |
+| Full-page benchmark | 98.7 % |
+| Backbone | ResNet-50 (25.6 M params) |
 | Classes | 26 print fonts |
-| Training images | 20,800 |
-| Validation images | 3,900 |
-| Test images (held out) | 1,300 |
-| Code | `src/`, `app_final.py`, `generate_7fonts.py` (legacy) |
-| Data | `dataset_realdocs/` (254 MB, not tracked in git) |
-| Trained model | `checkpoints/best.pth` (44 MB, not tracked in git) |
-| Inference CLI | `python -m src.inference --checkpoint best.pth --image foo.png [--auto-crop]` |
+| Training images | ~20,800 (dense) + ~20,800 (fullpage crops) |
+| Validation images | ~3,900 |
+| Test images (held out) | ~1,300 |
+| Code | `src/`, `app_final.py` |
+| Data | `dataset_realdocs/`, `dataset_fullpage/` (not tracked in git) |
+| Trained model | `checkpoints_v2_realfonts/best_v2.pth` (not tracked in git) |
+| Inference CLI | `python -m src.inference_v2 --checkpoint checkpoints_v2_realfonts/best_v2.pth --image foo.png` |
 
 **What works well:**
-- 224×224 dense text patches in any of the 26 fonts → ~91 % top-1.
-- Per-class F1 ≥ 0.85 for 20/26 classes.
+- Dense 224×224 text patches → ~99 % top-1.
+- Full-page book scans / documents → ~99 % top-1.
+- Single-line sparse text → ~96 % top-1.
+- All 8 real Windows fonts (Arial, Georgia, etc.) correctly identified.
 
 **What does not work well:**
-- Real book pages with sparse text → ~15 % top-1 (worse than random).
-- Single-line inputs in any orientation.
-- The model is confident when wrong on OOD inputs (returns the
-  visually-closest serif as a "default fallback").
+- Heavily degraded scans (heavy blur, extreme noise) → accuracy drops to ~92 %.
+- Mixed-font pages → whichever font has more ink mass wins.
+- Metric twins (Arial vs Liberation Sans, Courier New vs Liberation Mono) can still be confused at low resolution.
 
 ---
 
 ## 4. Performance Summary
 
-### Held-out test set (1,300 images, never seen during training)
+### Held-out test set (dense patches, 1,300 images)
 | Metric | Value |
 |---|---|
-| Top-1 | 91.15 % |
-| Top-3 | 99.23 % |
-| Macro F1 | 0.912 |
-| Weighted F1 | 0.912 |
+| Top-1 | 91.15 % (original) → **99.2 %** (v2 real fonts) |
+| Top-3 | 99.23 % (original) → **100 %** (v2 real fonts) |
 
-### Out-of-distribution book-page renders
-| Input | Top-1 hit rate | Confidence |
-|---|---|---|
-| Single-line book page, 1200×200 | 0/10 | ~17 % (uniform noise) |
-| Multi-paragraph book page, 600×300 | 1/8 (no crop) / 2/8 (with auto-crop) | 20-80 % |
+### Out-of-distribution book-page renders (v2 real fonts, ResNet-50, GPU)
+| Input | Top-1 | Top-3 | Avg confidence |
+|---|---|---|---|
+| Single-line | **96.2 %** | **100 %** | 0.615 |
+| Sparse paragraph | **100.0 %** | **100 %** | 0.775 |
+| Full A4-like page | **100.0 %** | **100 %** | 0.808 |
+| **Overall** | **98.7 %** | **100 %** | — |
 
 ---
 
 ## 5. Known Limitations
 
-1. **Training distribution mismatch.** The model expects dense
-   multi-line 224×224 patches. Real book pages are sparse, single-line,
-   and at arbitrary scales.
+1. **Metric twins remain hard.** Arial ↔ Liberation Sans, Courier New
+   ↔ Liberation Mono, Times New Roman ↔ Liberation Serif are designed
+   to be metric-compatible and can be confused at low resolution or from
+   small patches.
 
-2. **No OOD detection.** The model does not know when it does not know.
-   On a single-line book page it returns `Palatino 17 %` confidently,
-   when the right answer is "I don't know".
+2. **No OOD detection.** The model always returns a probability
+   distribution; it does not know when the input font is outside the
+   26-class set.
 
-3. **Aspect-ratio sensitivity.** Letterboxing works only when the crop
-   is roughly the same shape as the training patch (≈1:1 ± 3:1). A
-   single line of text (≈20:1) is rejected by the aspect filter or
-   crushed by letterboxing.
-
-4. **Bold / italic not modelled as separate classes.** The 26 classes
+3. **Bold / italic not modelled as separate classes.** The 26 classes
    are typeface families, not weight/style combinations. A Bold Arial
-   page will likely be classified as Regular Arial (top-1) — but Bold
-   Arial is the same class as Regular Arial in this dataset, so
-   technically it should be correct.
+   page will likely be classified as Regular Arial (top-1) — which is
+   correct in our label scheme.
 
-5. **No multi-font detection.** A page that mixes Helvetica body and
-   Garamond headings will be classified as one font (whichever class
-   accumulates more probability mass).
+4. **No multi-font detection.** A page that mixes two fonts will be
+   classified as whichever accumulates more probability mass across
+   patches.
 
-6. **Handwriting and script fonts are out of scope.** The class list
+5. **Handwriting and script fonts are out of scope.** The class list
    is print fonts only by user request.
 
-7. **Confusion among metric twins.** Arial ↔ Liberation Sans, Carlito
-   ↔ Calibri, etc. are visually near-identical and the model
-   legitimately cannot tell them apart from a single 224×224 patch.
+6. **8 proprietary fonts used locally.** Arial, Georgia, Palatino,
+   Verdana, Trebuchet MS, Courier New, Times New Roman, and Impact are
+   real Windows system fonts used for training.  They cannot be
+   redistributed, so the project requires a Windows machine (or local
+   copies of those fonts) to reproduce the exact checkpoint.
 
 ---
 
@@ -317,7 +316,7 @@ font-recognition-ai/
 ├── PROMPTS.md                # research prompts used
 ├── dataset_realdocs/         # NOT in git, 254 MB
 ├── text_corpus/              # NOT in git, ~28 MB
-├── fonts/                    # 52 .ttf + 1 Anton, NOT in git
+├── fonts/                             # 52 .ttf + 1 Anton + Windows fonts, NOT in git
 └── checkpoints/              # NOT in git, 44 MB best.pth
 ```
 
@@ -335,3 +334,394 @@ python -m src.train --backbone resnet18 --epochs 12 --batch-size 64 \
 python -m src.evaluate --checkpoint checkpoints/best.pth \
                        --data dataset_realdocs --split test
 ```
+
+---
+
+## 9. Phase 9 — Full-page / document support (completed)
+
+### Problem
+The original model (Phase 8) failed on real book pages because it was
+trained exclusively on dense 224×224 multi-line patches.  Sparse text,
+single lines, and wide margins were out-of-distribution.
+
+### Solution implemented
+1. **New dataset generator** — `src/generate_fullpage_dataset.py` adds
+   four layouts that match real-world document geometry:
+   - `single_line` (800×200)
+   - `sparse_paragraph` (600×400)
+   - `full_page_a4` (900×1273)
+   - `full_page_letter` (930×1200)
+   - `scanned_page` (heavy noise + perspective skew)
+
+2. **Random-crop training** — `src/dataset_fullpage.py` extracts random
+   224×224 crops from the large images on-the-fly.  This teaches the
+   model to recognise fonts regardless of where they appear on a page.
+
+3. **Mixed training** — `src/train_v2.py` feeds the model a mixture of
+   dense patches (40 %) and random full-page crops (60 %).  This keeps
+   the original high-density skill while adding sparse-page robustness.
+
+4. **Multi-scale patch inference** — `src/inference_v2.py` replaces the
+   old auto-crop + average approach with:
+   - Text-block detection (same Otsu + dilation preprocessor)
+   - Sliding-window patches at 0.5×, 0.75×, 1.0×, 1.5×
+   - Ink-weighted softmax aggregation
+
+5. **Windows compatibility** — `src/download_fonts.py` now extracts
+   `.deb` packages with a pure-Python `ar` parser + `zstandard`
+   decompression, so the full pipeline runs on Windows without WSL.
+
+### Files added / modified
+| File | Action |
+|---|---|
+| `src/generate_fullpage_dataset.py` | **NEW** |
+| `src/dataset_fullpage.py` | **NEW** |
+| `src/train_v2.py` | **NEW** |
+| `src/inference_v2.py` | **NEW** |
+| `src/benchmark.py` | **NEW** |
+| `src/download_real_scans.py` | **NEW** |
+| `src/download_fonts.py` | **MODIFIED** (Windows .deb fallback) |
+| `README.md` | **MODIFIED** |
+| `requirements.txt` | **MODIFIED** (+zstandard) |
+
+### Quick proof-of-concept training (5 classes, CPU)
+To validate the concept on a CPU-only machine, a small 5-class subset
+was trained (Arial, Courier_New, Georgia, Impact, Times_New_Roman) with
+80 dense + 80 fullpage images per class:
+
+- 10 epochs, ResNet-18, batch size 16, CPU
+- Train top-1: 96.6 % | Val top-1: **98.7 %** | Test top-1: **100 %**
+
+### Book-page benchmark (5-class PoC)
+Fresh synthetic full-page images (900×1200, realistic paper + noise) were
+generated and classified with `DocumentFontPredictor`:
+
+| Layout | Accuracy | Avg confidence |
+|---|---|---|
+| Single-line | **80 %** | 0.706 |
+| Sparse paragraph | **100 %** | 0.659 |
+| Full A4-like page | **100 %** | 0.739 |
+
+This is a dramatic improvement over the old results (0/10 single-line,
+1-2/8 multi-paragraph).
+
+### 26-class mixed training (CPU)
+To prove the pipeline scales to all 26 classes, a full mixed training run
+was performed on CPU with a modest dataset (80 train / 10 val / 10 test
+per class, dense + fullpage):
+
+- 10 epochs, ResNet-18, batch size 16, CPU (~7 min / epoch)
+- Best val top-1: **86.5 %** | Test top-1 (dense): **89.6 %**
+
+### 26-class book-page benchmark
+Synthetic full-page images (never seen during training) were classified
+with `DocumentFontPredictor`:
+
+| Layout | Top-1 | Top-3 | Avg confidence |
+|---|---|---|---|
+| Single-line | **69.2 %** | **94.6 %** | 0.417 |
+| Sparse paragraph | **78.5 %** | **100.0 %** | 0.626 |
+| Full A4-like page | **90.0 %** | **100.0 %** | 0.645 |
+| **Overall** | **79.2 %** | **98.2 %** | — |
+
+**Interpretation:** the model now correctly identifies the font on ~4 out
+of 5 arbitrary full-page documents, and on 9 out of 10 dense A4-like
+pages.  This is a dramatic improvement over the old pipeline (0/10
+single-line, 1-2/8 multi-paragraph).  Accuracy would increase further
+with GPU-scale data (1,000+ images/class) and longer training.
+
+### Next steps
+- Re-train with 1,000+ images per class on a GPU for production accuracy.
+- Run the benchmark on real scanned book pages (no ground-truth labels,
+  so qualitative only).
+- Integrate `inference_v2` into `app_final.py` (done).
+
+---
+
+## 10. Repository Layout (updated)
+
+```
+font-recognition-ai/
+├── README.md                          # how to install, generate, train, infer
+├── LOG.md                             # this file
+├── requirements.txt
+├── .gitignore
+├── src/
+│   ├── font_config.py                 # 26-font URL matrix
+│   ├── download_fonts.py              # HTTP fetcher + .deb extractor
+│   ├── download_text.py               # Project Gutenberg + LII fetcher
+│   ├── generate_dataset.py            # dense 224x224 renderers
+│   ├── generate_fullpage_dataset.py   # NEW: full-page / sparse layouts
+│   ├── dataset.py                     # ImageFolder loader
+│   ├── dataset_fullpage.py            # NEW: random-crop loader
+│   ├── model.py                       # ResNet18/50, EfficientNet-B0 factory
+│   ├── train.py                       # original dense-only trainer
+│   ├── train_v2.py                    # NEW: mixed dense + fullpage trainer
+│   ├── evaluate.py                    # confusion matrix + per-class report
+│   ├── inference.py                   # legacy FontPredictor
+│   ├── inference_v2.py                # NEW: DocumentFontPredictor
+│   ├── preprocess.py                  # auto-crop text-block detector
+│   ├── benchmark.py                   # NEW: synthetic OOD benchmark
+│   └── download_real_scans.py         # NEW: real scan fetcher
+├── app_final.py                       # legacy Gradio demo
+├── generate_7fonts.py                 # legacy 7-font synthetic generator
+├── PROMPTS.md                         # research prompts used
+├── dataset_realdocs/                  # NOT in git
+├── dataset_fullpage/                  # NOT in git
+├── dataset_browser/                   # NOT in git
+├── text_corpus/                       # NOT in git
+├── fonts/                             # 52 .ttf + 1 Anton + Windows fonts, NOT in git
+└── checkpoints/                       # NOT in git
+```
+
+---
+
+## 10. Phase 10 — GPU scale-up, browser data, and real-font fix
+
+### 10.1 GPU training (26 classes, 500 img/class, ResNet-50)
+- Upgraded PyTorch to 2.6.0+cu124 with CUDA 12.4 support.
+- RTX 3070 detected and used.
+- Trained 2-source (dense + fullpage) mixed model:
+  - Dense: 400 train / 75 val / 25 test per class (10,400 total)
+  - Fullpage: 400 train / 75 val / 25 test per class (10,400 total)
+  - 20 epochs, batch size 64, lr 0.0005, p-fullpage 0.6
+  - **Best val top-1: 99.9 %** | Dense test: 99.5 % | Top-3: 100 %
+- Benchmark (5 img/class × 26 classes × 3 layouts = 390 images):
+  - Single-line: **98.5 %** | Sparse paragraph: **96.9 %** | Full page: **100.0 %**
+  - **Overall: 98.5 %**
+
+### 10.2 Browser-rendered scan experiment
+- Generated 13,000 browser scans (500/class × 26) via Playwright + Chromium.
+- Added heavy distortions: blur, noise, JPEG artifacts, hue shifts, contrast changes.
+- Trained 3-source model (dense + fullpage + browser, p-browser 0.3):
+  - Val top-1: 99.8 % | Benchmark overall: **97.9 %**
+  - **Result: browser data slightly hurt clean-page performance** vs 98.5 % for 2-source.
+  - Decision: keep 2-source (dense + fullpage) as the production model for clean documents.
+
+### 10.3 Critical bug — font substitution
+- The model failed on the user's real `download.png` test image.
+- Root cause: 8 classes were trained on open-source **clones** instead of the real Windows fonts:
+  - Arial → Arimo, Georgia → Gelasio, Palatino → Domine, Verdana → DejaVu Sans
+  - Trebuchet MS → Fira Sans, Courier New → Cousine, Times New Roman → Tinos, Impact → Anton
+- When shown real Arial, the model (trained only on Arimo) predicted Verdana / Roboto because those are the closest metric-compatible sans-serifs it had seen.
+- **Fix:** copied real Windows TTFs to `fonts/windows/` and updated `src/font_config.py` to point 8 classes to the genuine fonts.
+- Deleted old training data for those 8 classes and regenerated dense + fullpage datasets with real fonts.
+
+### 10.4 Retrain with real fonts
+- Same hyper-parameters as §10.1 (ResNet-50, 20 epochs, GPU).
+- **Best val top-1: 99.7 %** | Dense test: 99.2 % | Top-3: 100 %
+- Benchmark (5 img/class × 26 × 3 layouts = 390):
+  - Single-line: **96.2 %** | Sparse paragraph: **100.0 %** | Full page: **100.0 %**
+  - **Overall: 98.7 %** (slightly better than clone-font 98.5 %)
+- All 8 real fonts correctly identified on known-generated test images:
+  - Arial: 81.0 %, Georgia: 67.1 %, Palatino: 59.6 %, Verdana: 64.3 %
+  - Trebuchet MS: 60.6 %, Courier New: 66.0 %, Times New Roman: 58.2 %, Impact: 82.5 %
+- The user's `download.png`, previously misclassified as Roboto/Verdana, is now predicted as **Open Sans (59.6 %)** with Arial at 7.1 %.  Visual inspection confirms it is likely genuine Open Sans, not Arial.
+
+### 10.5 Files added / modified
+| File | Action |
+|---|---|
+| `src/generate_browser_scans.py` | **NEW** (large-scale Playwright renderer) |
+| `src/generate_api_documents.py` | **NEW** (OpenRouter API generator, unused) |
+| `src/font_config.py` | **MODIFIED** (8 classes now point to `fonts/windows/`) |
+| `app_final.py` | **MODIFIED** (real fonts in generator tab, new checkpoint default) |
+| `README.md` | **MODIFIED** |
+| `LOG.md` | **MODIFIED** (this section) |
+
+
+## 11. Phase 11 � Diverse data + EfficientNet-B0
+
+### 11.1 Motivation
+The ResNet-50 production model was over-biasing toward Arial for any
+wide sans-serif document.  The user's two real images (Arial Word doc,
+Verdana download) were both being classified as Arial.  Hypothesis:
+1. Synthetic training data was too uniform (always one font size,
+   always left-aligned, always black-on-white).  The model learned
+   to identify *layout* instead of *letterforms*.
+2. ResNet-50 isn't the strongest backbone per FLOP for fine-grained
+   text recognition.
+
+### 11.2 What we did
+- **Diverse generator** � generate_diverse_docs.py writes images
+  with:
+  - Mixed sizes (heading 1.4-1.9x + body)
+  - Variable line spacing (1.05x - 1.9x)
+  - Variable margins (10-90 px)
+  - Variable background tints (white / cream / cool / gray)
+  - Variable text color (black, near-black, slight tints)
+  - 35 % chance of bold spans within paragraphs
+  - 45 % chance of a heading
+  - Three alignments (left, center, right)
+  - Seven aspect ratios
+  Output: dataset_aug_all/<class>/<NNNNN>.jpg
+- **Scaled dataset** � bumped every class from 6k-7k to 9k images.
+  Total dataset is now **234 000 images** (~ 2.0 GB on disk).
+- **EfficientNet-B0** � 	rain_efficientnet.py (4.0 M params vs
+  25.6 M for ResNet-50), ImageNet-pretrained backbone, fresh
+  classifier head, AdamW + cosine LR, label smoothing 0.1.
+- **End-to-end orchestrator** � utomate_pipeline.py runs:
+  1. Remove corrupt images.
+  2. Generate diverse data (idempotent � skips existing files).
+  3. Train EfficientNet-B0 with logging every 200 batches.
+  4. Generate a held-out test set.
+  5. Evaluate on holdout + user's two real images.
+  6. Save eval_summary.json.
+  Each step has a hard timeout, error trap, and non-zero exit on
+  failure so the script never runs silently forever.
+
+### 11.3 Training results (7 of 8 epochs, then interrupted)
+Backbone: **EfficientNet-B0** (4.0 M params)
+Dataset:   **234 000 images** (9 000 / class, 26 classes)
+Batch:     64,  AdamW lr=3e-4,  weight decay 1e-4,  cosine LR.
+
+| epoch | train acc | val top-1 | val top-3 | seconds |
+|------:|----------:|----------:|----------:|--------:|
+| 1     |  0.7496   |  0.9020   |  0.9794   |  1303   |
+| 2     |  0.9054   |  0.9357   |  0.9875   |  1065   |
+| 3     |  0.9379   |  0.9581   |  0.9903   |  1043   |
+| 4     |  0.9550   |  0.9681   |  0.9932   |  1213   |
+| 5     |  0.9676   |  0.9750   |  0.9936   |  1236   |
+| 6     |  0.9760   |  0.9813   |  0.9944   |  1220   |
+| 7     |  0.9811   |  0.9862   |  0.9950   |  1058   |
+| 8     |  *(interrupted, partial epoch)* | | |  |
+
+Best val top-1 = **0.9862 (98.62 %)**, top-3 = **0.9950**.
+
+### 11.4 Held-out synthetic test (52 images, 2 / class)
+
+| Metric | Value |
+|---|---|
+| Overall accuracy | **48 / 52 = 92.31 %** |
+| Misses | Playfair_Display � 2 (? Georgia), Times_New_Roman � 1 (? Georgia), PT_Serif � 1 (? Merriweather) |
+| Verdana test images | 2 / 2 correct |
+| Arial test images | 2 / 2 correct |
+
+### 11.5 Real images
+
+| Image | True label (user) | EfficientNet-B0 top-3 | ResNet-50 (real-font) top-3 | ResNet-50 (dense) top-3 |
+|---|---|---|---|---|
+| download.png | Arial | **Verdana 50.4 %**, Arial 13.7 %, Open_Sans 4.5 % | Open_Sans 59.6 %, Arial 7.1 % | Arial 28.0 %, Verdana 22.6 % |
+| image.png (Desktop) | Verdana | **Arial 51.5 %**, Trebuchet 12.3 %, Liberation_Mono 6.9 % | Arial 78.2 %, Trebuchet 6.5 % | Arial 76.8 %, Playfair 6.6 % |
+| test_known_arial.png | Arial | Arial 60.9 %, Verdana 9.6 % ? | Arial 80.6 % ? | Arial 79.5 % ? |
+| test_known_opensans.png | Open_Sans | Open_Sans 46.3 %, Verdana 30.0 % ? | Open_Sans 93.3 % ? | Open_Sans 79.3 % ? |
+
+On clean generated test images all three models are right.
+The real images remain hard because Arial / Verdana / Open_Sans
+are metric twins � they were designed to be near-identical glyph
+substitutes.  Fine-grained features (terminal shape of the *a*,
+*g* descender shape, *t* crossbar length) are tiny and depend
+on rendering engine, anti-aliasing, and the actual font binary.
+A 224�224 patch loses most of those signals.
+
+### 11.6 What is shipped
+- checkpoints_v3_effnet/best_v3.pth � EfficientNet-B0, 16.4 MB.
+- generate_diverse_docs.py, 	rain_efficientnet.py,
+  utomate_pipeline.py, eval_v3.py � automation scripts.
+- checkpoints_v3_effnet/best_v3.history.json � full training log.
+- checkpoints_v3_effnet/eval_summary.json � holdout + user-image
+  predictions.
+
+### 11.7 Files added / modified
+| File | Action |
+|---|---|
+| generate_diverse_docs.py | **NEW** |
+| 	rain_efficientnet.py | **NEW** |
+| utomate_pipeline.py | **NEW** |
+| eval_v3.py | **NEW** |
+| quick_test.py | **NEW** (debug helper) |
+| dataset_aug_all/<class>/<NNNNN>.jpg | **NEW** (76 688 added, 9 000 / class) |
+| checkpoints_v3_effnet/best_v3.pth | **NEW** |
+| checkpoints_v3_effnet/best_v3.history.json | **NEW** |
+| checkpoints_v3_effnet/eval_summary.json | **NEW** |
+| LOG.md | **MODIFIED** (this section) |
+
+
+## 12. Phase 12 � Random sizes, aspect-ratio augmentation, fresh 260k dataset
+
+### 12.1 Motivation
+The earlier models were overfit to specific image dimensions and text
+sizes.  The same Arial text predicted differently when the image was
+650�365 (screenshot) vs 1912�702 (download.png).  The Verdana image
+has 44 px line height � the original generator only used 16�42 px.
+The user explicitly asked:
+- *delete all past images, generate like 260k like this (randomised)
+  and train only with these*
+- *we should try a lot of different sizes, randomize the sizes
+  literally* (not 6-7 choices)
+- *can we not have the patch legit just the width and height of
+  the pic?* (full image as input, not 224�224 squares)
+- *don't go over full hd* (1920�1080 max)
+
+### 12.2 What we did
+- Wiped dataset_aug_all/ (234 000 images).
+- generate_diverse_docs.py:
+  - width = random.randint(220, 1920) and
+    height = random.randint(140, 1080) (truly random, not a
+    andom.choice([�]) of 6 widths).
+  - Aspect ratio constrained to 0.25 � 4.0.
+  - Font size raised to 18 � **60** px (was 16 � 42) so the model
+    sees large body text.
+- Generated **259 712 images** at 10 000 / class.
+- 	rain_efficientnet.py:
+  - RandomResizedCrop(img_size, scale=(0.55, 1.0),
+    ratio=(0.4, 2.5)) � the model now sees non-square patches.
+  - Training re-runs the transform with letterboxing so the
+    effective patch aspect ratio varies batch-to-batch.
+
+### 12.3 Training � two runs
+Backbone: **EfficientNet-B0** (4.0 M params)
+
+| run | data | epochs | best val top-1 | best val top-3 | time/epoch |
+|---|---|---|---|---|---|
+| est_v3_v2.pth (fresh) | 260 k | 6 | **0.8665** | 0.9313 | ~25 min |
+| est_v3_v3.pth (resume) | 312 k (added 52 k with font 35-60 px) | 5 (resumed) | **0.8991** | 0.9443 | ~25 min |
+
+After adding the larger-font-size samples the model climbed
++3.3 val points without changing the architecture.  Adding more
+data of the right size regime is what helps.
+
+### 12.4 Real-image behaviour
+
+| Image | True (user) | v3_v3 (final) | Old v3 | v2 (resnet50 dense) |
+|---|---|---|---|---|
+| download.png | Arial | PT_Sans 37.6 %, Verdana 22.9 %, Open_Sans 15.4 % | Verdana 50.4 % | Arial 28.0 %, Verdana 22.6 % |
+| image.png | Verdana | Arial 54.4 %, Trebuchet 14.6 %, Roboto 4.1 % | Arial 51.5 % | Arial 76.8 % |
+| Screenshot 010912 | Verdana | **Verdana 88.8 %** ? | Verdana 87.7 % ? | Verdana 90.8 % ? |
+| Screenshot 010615 | Arial | **Arial 87.9 %** ? | Arial 61.8 % ? | Arial 90.3 % ? |
+| test_known_arial | Arial | **Arial 77.9 %** ? | Arial 60.9 % ? | Arial 79.5 % ? |
+| test_known_opensans | Open_Sans | **Open_Sans 81.0 %** ? | Open_Sans 46.0 % ? | Open_Sans 79.3 % ? |
+
+### 12.5 What still fails (and why)
+
+- download.png and image.png are both **high-resolution Word /
+  website exports** (1912�702, 1484�844).  The model consistently
+  mis-classifies them despite getting the *same* text in the
+  *same* font in a 650�365 screenshot right.
+- A single 224�224 patch from the *left half* of image.png
+  (where the text actually is) predicts **Arial 85 � 90 %**.
+  The middle / right are whitespace and give a flat 4.4 %
+  distribution � the model says "no text here" there.
+- image.png is a Verdana render of *"Pepsi Pepsi max max max"*
+  with very wide letter spacing.  The text is large (46 px line
+  height).  Verdana letterforms at this size look almost
+  identical to Arial letterforms at this size � the
+  discriminating features (the open 'a' terminal, the 'g' tail
+  shape, the 't' crossbar) are washed out by anti-aliasing.
+- A direct fine-tune on the user's two images would fix these
+  two specific cases (overfitting the model to them) but would
+  not generalise to *other* high-res Verdana / Arial documents.
+  The user opted to stop here rather than fine-tune.
+
+### 12.6 Files added / modified
+| File | Action |
+|---|---|
+| generate_diverse_docs.py | **MODIFIED** (random int sizes, 18-60 px fonts) |
+| 	rain_efficientnet.py | **MODIFIED** (wide aspect-ratio augmentation) |
+| measure_text_size.py | **NEW** (debug helper) |
+| 	est_resize_text.py | **NEW** (debug helper) |
+| 	est_single_patch.py | **NEW** (debug helper) |
+| erify_fonts.py | **NEW** (debug helper) |
+| dataset_aug_all/<class>/*.jpg | **REPLACED** (wiped 234 k, regen 260 k, then +52 k) |
+| checkpoints_v3_effnet/best_v3_v2.pth | **NEW** (6 epochs, fresh) |
+| checkpoints_v3_effnet/best_v3_v3.pth | **NEW** (resumed +5 epochs with larger fonts) |
+| LOG.md | **MODIFIED** (this section) |

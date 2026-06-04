@@ -67,6 +67,11 @@ def _fs(name: str, weight: int = 400) -> str:
     return f"{FONTSOURCE_CDN}/{name}@latest/latin-{weight}-normal.ttf"
 
 
+def _win(name: str) -> str:
+    """Build a path inside the fonts/windows directory for real system fonts."""
+    return f"windows/{name}"
+
+
 # ---- Font matrix ----------------------------------------------------------
 # Order is preserved so train/inference class indices stay stable.
 # Each entry: class_name, on-disk filenames, category, urls, license.
@@ -74,10 +79,11 @@ LEGAL_AND_COMMON_FONTS: list[FontSpec] = [
     # --- Serif (legal / book standard) ---
     FontSpec(
         "Times_New_Roman",
-        ("Tinos-Regular.ttf", "Tinos-Bold.ttf"),
+        (_win("TimesNewRoman-Regular.ttf"), _win("TimesNewRoman-Bold.ttf")),
         "serif",
-        urls=(_fs("tinos", 400), _fs("tinos", 700)),
-        license="Apache 2.0",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
     FontSpec(
         "Liberation_Serif",
@@ -140,26 +146,29 @@ LEGAL_AND_COMMON_FONTS: list[FontSpec] = [
     ),
     FontSpec(
         "Georgia",
-        ("Gelasio-Regular.ttf", "Gelasio-Bold.ttf"),
+        (_win("Georgia-Regular.ttf"), _win("Georgia-Bold.ttf")),
         "serif",
-        urls=(_fs("gelasio", 400), _fs("gelasio", 700)),
-        license="OFL 1.1",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
     FontSpec(
         "Palatino",
-        ("Domine-Regular.ttf", "Domine-Bold.ttf"),
+        (_win("Palatino-Regular.ttf"), _win("Palatino-Bold.ttf")),
         "serif",
-        urls=(_fs("domine", 400), _fs("domine", 700)),
-        license="OFL 1.1",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
 
     # --- Sans (forms / modern documents) ---
     FontSpec(
         "Arial",
-        ("Arimo-Regular.ttf", "Arimo-Bold.ttf"),
+        (_win("Arial-Regular.ttf"), _win("Arial-Bold.ttf")),
         "sans",
-        urls=(_fs("arimo", 400), _fs("arimo", 700)),
-        license="Apache 2.0",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
     FontSpec(
         "Liberation_Sans",
@@ -213,31 +222,29 @@ LEGAL_AND_COMMON_FONTS: list[FontSpec] = [
     ),
     FontSpec(
         "Verdana",
-        ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"),
+        (_win("Verdana-Regular.ttf"), _win("Verdana-Bold.ttf")),
         "sans",
-        # DejaVu is downloaded separately because fontsource doesn't host
-        # the full "Verdana clone" with a non-400/700 weight pair in the
-        # standard location. The download_fonts.py script pulls these
-        # from the dejavu-fonts/dejavu-fonts GitHub repo.
-        urls=(),  # handled by download_fonts.py
-        license="DejaVu License (BSD-like)",
-        source="dejavu",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
     FontSpec(
         "Trebuchet_MS",
-        ("FiraSans-Regular.ttf", "FiraSans-Bold.ttf"),
+        (_win("TrebuchetMS-Regular.ttf"), _win("TrebuchetMS-Bold.ttf")),
         "sans",
-        urls=(_fs("fira-sans", 400), _fs("fira-sans", 700)),
-        license="OFL 1.1",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
 
     # --- Monospace (code / tabular forms) ---
     FontSpec(
         "Courier_New",
-        ("Cousine-Regular.ttf", "Cousine-Bold.ttf"),
+        (_win("CourierNew-Regular.ttf"), _win("CourierNew-Bold.ttf")),
         "mono",
-        urls=(_fs("cousine", 400), _fs("cousine", 700)),
-        license="Apache 2.0",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
     FontSpec(
         "Liberation_Mono",
@@ -266,10 +273,11 @@ LEGAL_AND_COMMON_FONTS: list[FontSpec] = [
     # --- Display ---
     FontSpec(
         "Impact",
-        ("Anton-Regular.ttf",),
+        (_win("Impact-Regular.ttf"),),
         "display",
-        urls=(_fs("anton", 400),),
-        license="OFL 1.1",
+        urls=(),
+        license="Microsoft Windows Font",
+        source="windows",
     ),
 ]
 

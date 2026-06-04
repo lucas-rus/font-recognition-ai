@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from pathlib import Path
 from typing import Callable
@@ -100,7 +101,7 @@ def _ensure_liberation() -> bool:
         return True
 
     print(f"  downloading {LIBERATION_DEB_URL}")
-    tmp_deb = Path("/tmp/fonts-liberation.deb")
+    tmp_deb = Path(tempfile.gettempdir()) / "fonts-liberation.deb"
     r = requests.get(LIBERATION_DEB_URL, stream=True, timeout=60)
     r.raise_for_status()
     with open(tmp_deb, "wb") as f:
@@ -109,12 +110,16 @@ def _ensure_liberation() -> bool:
     print(f"  saved {tmp_deb.stat().st_size // 1024} KB")
 
     # .deb is an `ar` archive containing data.tar.xz
-    extract_dir = Path("/tmp/liberation_unpack")
+    extract_dir = Path(tempfile.gettempdir()) / "liberation_unpack"
     if extract_dir.exists():
         shutil.rmtree(extract_dir)
     extract_dir.mkdir(parents=True)
-    subprocess.run(["ar", "x", str(tmp_deb)], cwd=extract_dir, check=True,
-                   capture_output=True)
+    try:
+        subprocess.run(["ar", "x", str(tmp_deb)], cwd=extract_dir, check=True,
+                       capture_output=True)
+    except FileNotFoundError:
+        print("  'ar' not found. Using pure-Python extractor...")
+        return _extract_deb_pure_python(LIBERATION_DEB_URL, Path(tempfile.gettempdir()) / "liberation_ttf")
 
     # Newer .debs use data.tar.zst; older ones use data.tar.xz
     data_tar = None
@@ -126,13 +131,17 @@ def _ensure_liberation() -> bool:
         print("  ERROR: no data.tar.{zst,xz,gz} found in .deb")
         return False
     print(f"  using {data_tar.name}")
-    out_dir = Path("/tmp/liberation_ttf")
+    out_dir = Path(tempfile.gettempdir()) / "liberation_ttf"
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
     if data_tar.suffix == ".zst":
-        subprocess.run(["tar", "--zstd", "-xf", str(data_tar)],
-                       cwd=out_dir, check=True, capture_output=True)
+        try:
+            subprocess.run(["tar", "--zstd", "-xf", str(data_tar)],
+                           cwd=out_dir, check=True, capture_output=True)
+        except (FileNotFoundError, subprocess.CalledProcessError) as e:
+            print(f"  tar/zstd failed ({e}). Using pure-Python extractor...")
+            return _extract_deb_pure_python(LIBERATION_DEB_URL, out_dir)
     else:
         with tarfile.open(data_tar, "r:*") as tar:
             tar.extractall(out_dir)
@@ -148,11 +157,33 @@ def _ensure_liberation() -> bool:
     return True
 
 
+def _fallback_liberation_from_github() -> bool:
+    """Download Liberation TTFs directly from GitHub releases (Windows fallback)."""
+    urls = {
+        "LiberationSerif-Regular.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationSerif-Regular.ttf",
+        "LiberationSerif-Bold.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationSerif-Bold.ttf",
+        "LiberationSans-Regular.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationSans-Regular.ttf",
+        "LiberationSans-Bold.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationSans-Bold.ttf",
+        "LiberationMono-Regular.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationMono-Regular.ttf",
+        "LiberationMono-Bold.ttf": "https://github.com/liberationfonts/liberation-fonts/files/7260332/LiberationMono-Bold.ttf",
+    }
+    ok = True
+    for name, url in urls.items():
+        dest = FONTS_DIR / name
+        if dest.exists() and dest.stat().st_size > 0:
+            print(f"  {name} already present")
+            continue
+        print(f"  fallback fetch {name}")
+        if not _fetch_one(url, dest):
+            ok = False
+    return ok
+
+
 # ---- DejaVu special handler -----------------------------------------------
 def _extract_deb(deb_url: str, out_dir: Path) -> bool:
     """Download a .deb from `deb_url` and extract its data.tar into `out_dir`."""
     print(f"  downloading {deb_url}")
-    tmp_deb = Path("/tmp/fonts-dejavu.deb")
+    tmp_deb = Path(tempfile.gettempdir()) / "fonts-dejavu.deb"
     r = requests.get(deb_url, stream=True, timeout=60)
     r.raise_for_status()
     with open(tmp_deb, "wb") as f:
@@ -160,12 +191,16 @@ def _extract_deb(deb_url: str, out_dir: Path) -> bool:
             f.write(chunk)
     print(f"  saved {tmp_deb.stat().st_size // 1024} KB")
 
-    extract_dir = Path("/tmp/dejavu_unpack")
+    extract_dir = Path(tempfile.gettempdir()) / "dejavu_unpack"
     if extract_dir.exists():
         shutil.rmtree(extract_dir)
     extract_dir.mkdir(parents=True)
-    subprocess.run(["ar", "x", str(tmp_deb)], cwd=extract_dir, check=True,
-                   capture_output=True)
+    try:
+        subprocess.run(["ar", "x", str(tmp_deb)], cwd=extract_dir, check=True,
+                       capture_output=True)
+    except FileNotFoundError:
+        print("  'ar' not found. Using pure-Python extractor...")
+        return _extract_deb_pure_python(deb_url, out_dir)
 
     data_tar = None
     for candidate in ("data.tar.zst", "data.tar.xz", "data.tar.gz"):
@@ -180,12 +215,122 @@ def _extract_deb(deb_url: str, out_dir: Path) -> bool:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
     if data_tar.suffix == ".zst":
-        subprocess.run(["tar", "--zstd", "-xf", str(data_tar)],
-                       cwd=out_dir, check=True, capture_output=True)
+        try:
+            subprocess.run(["tar", "--zstd", "-xf", str(data_tar)],
+                           cwd=out_dir, check=True, capture_output=True)
+        except (FileNotFoundError, subprocess.CalledProcessError) as e:
+            print(f"  tar/zstd failed ({e}). Using pure-Python extractor...")
+            return _extract_deb_pure_python(deb_url, out_dir)
     else:
         with tarfile.open(data_tar, "r:*") as tar:
             tar.extractall(out_dir)
     return True
+
+
+def _fallback_dejavu_from_github() -> bool:
+    """Download DejaVu TTFs from the release ZIP (Windows fallback)."""
+    release_zip = Path(tempfile.gettempdir()) / "dejavu-ttf.zip"
+    zip_url = (
+        "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/"
+        "dejavu-fonts-2.37/dejavu-fonts-ttf-2.37.zip"
+    )
+    if not release_zip.exists() or release_zip.stat().st_size == 0:
+        print(f"  downloading DejaVu release ZIP ...")
+        if not _fetch_one(zip_url, release_zip):
+            return False
+    extract_dir = Path(tempfile.gettempdir()) / "dejavu_zip_extract"
+    if extract_dir.exists():
+        shutil.rmtree(extract_dir)
+    extract_dir.mkdir(parents=True)
+    import zipfile
+    with zipfile.ZipFile(release_zip, "r") as z:
+        z.extractall(extract_dir)
+
+
+def _extract_ar(path: Path, out_dir: Path) -> None:
+    """Pure-Python `ar` extractor."""
+    data = path.read_bytes()
+    if not data.startswith(b"!<arch>\n"):
+        raise ValueError("Not an ar archive")
+    offset = 8
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        if len(header) < 60:
+            break
+        name = header[:16].rstrip(b" ").rstrip(b"/")
+        size = int(header[48:58].strip())
+        offset += 60
+        content = data[offset:offset + size]
+        out_path = out_dir / name.decode("ascii", errors="ignore")
+        out_path.write_bytes(content)
+        offset += size
+        if offset % 2 == 1:
+            offset += 1
+
+
+def _extract_deb_pure_python(deb_url: str, out_dir: Path) -> bool:
+    """Download a .deb and extract with pure-Python (no external ar/tar)."""
+    print(f"  downloading {deb_url}")
+    tmp_deb = Path(tempfile.gettempdir()) / "fonts-pure.deb"
+    r = requests.get(deb_url, stream=True, timeout=60)
+    r.raise_for_status()
+    with open(tmp_deb, "wb") as f:
+        for chunk in r.iter_content(CHUNK_SIZE):
+            f.write(chunk)
+    print(f"  saved {tmp_deb.stat().st_size // 1024} KB")
+
+    extract_dir = Path(tempfile.gettempdir()) / "pure_deb_unpack"
+    if extract_dir.exists():
+        shutil.rmtree(extract_dir)
+    extract_dir.mkdir(parents=True)
+    _extract_ar(tmp_deb, extract_dir)
+
+    data_tar = None
+    for candidate in ("data.tar.zst", "data.tar.xz", "data.tar.gz"):
+        if (extract_dir / candidate).exists():
+            data_tar = extract_dir / candidate
+            break
+    if data_tar is None:
+        print("  ERROR: no data.tar.{zst,xz,gz} found in .deb")
+        return False
+    print(f"  using {data_tar.name}")
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    if data_tar.suffix == ".zst":
+        import zstandard
+        dctx = zstandard.ZstdDecompressor()
+        # Decompress to a temp file first because tarfile needs seekability
+        decompressed = Path(tempfile.gettempdir()) / "data.tar"
+        with open(data_tar, "rb") as src:
+            with open(decompressed, "wb") as dst:
+                dctx.copy_stream(src, dst)
+        with tarfile.open(decompressed, "r:*") as tar:
+            tar.extractall(out_dir)
+    else:
+        with tarfile.open(data_tar, "r:*") as tar:
+            tar.extractall(out_dir)
+    return True
+    targets = {
+        "DejaVuSans.ttf": "DejaVuSans.ttf",
+        "DejaVuSans-Bold.ttf": "DejaVuSans-Bold.ttf",
+        "DejaVuSansMono.ttf": "DejaVuSansMono.ttf",
+        "DejaVuSansMono-Bold.ttf": "DejaVuSansMono-Bold.ttf",
+    }
+    ok = True
+    for dest_name, src_name in targets.items():
+        dest = FONTS_DIR / dest_name
+        if dest.exists() and dest.stat().st_size > 0:
+            print(f"  {dest_name} already present")
+            continue
+        matches = list(extract_dir.rglob(src_name))
+        if not matches:
+            print(f"  ERROR: {src_name} not found in ZIP")
+            ok = False
+            continue
+        shutil.copy2(matches[0], dest)
+        print(f"  extracted {dest_name}")
+    return ok
 
 
 def _ensure_dejavu() -> bool:
@@ -199,7 +344,7 @@ def _ensure_dejavu() -> bool:
         return True
 
     # Sans lives in fonts-dejavu-core; Mono lives in fonts-dejavu-mono.
-    out_dir = Path("/tmp/dejavu_ttf")
+    out_dir = Path(tempfile.gettempdir()) / "dejavu_ttf"
     sans_ok = all((FONTS_DIR / t).exists() and (FONTS_DIR / t).stat().st_size > 0
                   for t in sans_targets)
     if not sans_ok and not _extract_deb(DEJAVU_DEB_URL, out_dir):
@@ -223,19 +368,6 @@ def _ensure_dejavu() -> bool:
             print(f"  ERROR: {name} not found in mono .deb")
             return False
     return True
-
-    # Search recursively for the DejaVu TTF files
-    ok = True
-    for name in targets:
-        matches = list(out_dir.rglob(name))
-        if not matches:
-            print(f"  ERROR: {name} not found in .deb")
-            ok = False
-            continue
-        src = matches[0]
-        shutil.copy2(src, FONTS_DIR / name)
-        print(f"  extracted {name} from {src.relative_to(out_dir)}")
-    return ok
 
 
 # ---- Per-spec dispatcher --------------------------------------------------
